@@ -1,62 +1,60 @@
-const express = require('express')
-const db = require('../db')
+const express = require("express")
+const db = require("../db")
 
 const router = express.Router()
 
-router.get('/', (req, res) => {
-  res.json({ message: "Successful request" })
-})
-
 router.get("/", (req, res) => {
-  const tasks = db.prepare("SELECT * FROM tasks ORDER BY project_id").all()
-  res.json(tasks)
+    const projects = db.prepare("SELECT * FROM projects ORDER BY id").all()
+    res.json(projects)
 })
 
 router.post("/", (req, res) => {
-  const title = String(req.body?.title ?? "").trim()
-  if (!title) {
-    return res.status(400).json({error: "title обязателен"})
-  }
+    const title = String(req.body?.title ?? "").trim()
+    if (!title) {
+        return res.status(400).json({ error: "title обязателен" })
+    }
 
-  const project_id = Number(req.body?.id)
+    const result = db
+        .prepare("INSERT INTO projects (title) values (?)")
+        .run(title)
+
+    const project = db
+        .prepare("SELECT * FROM projects WHERE id = ?")
+        .get(result.lastInsertRowid)
+
+    res.status(201).json(project)
 })
 
-  if (!Number.isInteger(project_id) || project_id <= 0) {
-    return res.status(400).json({error: "id должно быть целым положительным числом"})
-  }
+router.get("/:id", (req, res) => {
+    const id = Number(req.params.id)
 
-  const project = db.prepare("SELECT * FROM project WHERE id = ?").get(project_id)
+    if (!Number.isInteger(id) || id <= 0) {
+        return res
+            .status(400)
+            .json({ error: "id должно быть целым положительным числом" })
+    }
 
-  if (!project) {
-    return res.status(404).json({error: "Проект не найден"})
-}
+    const project = db.prepare("SELECT * FROM projects WHERE id = ?").get(id)
 
-const result = db.prepare("INSERT INTO projects (title, project_id) values (?, ?)").run(title, project_id)
+    if (!project) return res.status(404).json({ error: "Проект не найден" })
 
-const tasks = db.prepare("INSERT INTO projects (title, projects_id)")
+    res.json(project)
+})
 
 router.delete("/:id", (req, res) => {
-  const id = Number(req.params.id)
+    const id = Number(req.params.id)
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({error: "id должно быть целым положительным числом"})
-  }
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: "id должен быть положительным" })
+    }
 
-  const results = db.prepare("DELETE FROM tasks WHERE id = ?").run(id)
+    const results = db.prepare("DELETE FROM projects WHERE id = ?").run(id)
 
-  if (results.changes === 0) {
-    return res.status(404).json({error: "Проект не найден"})
-  }
+    if (results.changes === 0) {
+        return res.status(404).json({ error: "Проект не найден" })
+    }
 
-  res.status(204).end()
-})
-
-router.patch("/:id", (req, res) => {
-  const id = Number(req.params.id)
-
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({error: "id должно быть целым положительным числом"})
-  }
+    res.status(204).end()
 })
 
 module.exports = router
